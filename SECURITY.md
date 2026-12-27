@@ -11,7 +11,7 @@ Please report a suspected vulnerability through GitHub's private vulnerability r
 ## Controls
 
 - Strict meta Content Security Policy: self-hosted scripts, styles, manifest and images; no inline scripts, forms, external connections or objects.
-- Service worker caches only the explicitly listed app assets, namespaces storage by registration scope and version, leaves other projects' caches untouched and does not intercept unrelated paths.
+- Service worker caches only the explicitly listed app assets, namespaces storage by registration scope and version, leaves other projects' caches untouched and does not intercept unrelated paths. Update activation is requested only from the idle Home screen; the waiting worker verifies the requesting client and defers when multiple scoped app windows exist.
 - Allowlisted configuration, numeric answer data, no URL-derived rendering, no cookies or persistent quiz data. Nicknames are normalized, length-limited, and inserted with textContent. Avatar asset URLs come from a fixed allowlist. The local preference key is scoped by app path, but other scripts on the same origin can access origin storage; use a nickname rather than a full name.
 - PR checks are read-only. Deployment uses the minimum Pages/OIDC permissions, pinned action revisions and only verified static artifacts from main.
 - Development-only dependencies are lockfile-pinned; CI checks known high-severity advisories.
