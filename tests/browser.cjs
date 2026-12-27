@@ -11,7 +11,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
  else if(process.env.CHROME_PATH)launch.executablePath=process.env.CHROME_PATH;
  const browser=await chromium.launch(launch);
  const remote=process.env.TEST_URL;
- let server;
+ let server, simulateUpdate=false;
  if(!remote){
   server=http.createServer((req,res)=>{
    const u=new URL(req.url,'http://localhost');
@@ -19,7 +19,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
    if(u.pathname==='/sibling/test.txt'){res.writeHead(200,{'Content-Type':'text/plain'});return res.end('network sibling');}
    const f=u.pathname===prefix?'index.html':u.pathname.startsWith(prefix)?u.pathname.slice(prefix.length):'';
    if(!f||f.includes('/')||!fs.existsSync(path.join(site,f))||!fs.statSync(path.join(site,f)).isFile()){res.writeHead(404);return res.end('not found');}
-   res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(fs.readFileSync(path.join(site,f)));
+   res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(f==='sw.js'&&simulateUpdate?fs.readFileSync(path.join(site,f),'utf8').replace('1.4.0','1.4.1-test'):fs.readFileSync(path.join(site,f)));
   });
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  }
@@ -51,7 +51,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
   check(!(await pg.locator('#home-greeting').innerText()).includes('<'),'disallowed nickname characters removed');
   await pg.locator('#profile-open').click();await pg.locator('#profile-clear').click();check((await pg.locator('#home-greeting').innerText())==='Hi, maths star!','remove profile restores default');
   await pg.locator('#profile-open').click();await pg.locator('#profile-name').fill('Maths Star');await pg.locator('[data-avatar=girl]').click();await pg.locator('#profile-save').click();
-  const cacheState=await pg.evaluate(async()=>{const keys=await caches.keys();const scope=(await navigator.serviceWorker.getRegistration()).scope;const name='math-club::'+encodeURIComponent(scope)+'::1.3.0';const c=await caches.open(name);return{keys,scope,assets:(await c.keys()).map(r=>r.url)};});
+  const cacheState=await pg.evaluate(async()=>{const keys=await caches.keys();const scope=(await navigator.serviceWorker.getRegistration()).scope;const name='math-club::'+encodeURIComponent(scope)+'::1.4.0';const c=await caches.open(name);return{keys,scope,assets:(await c.keys()).map(r=>r.url)};});
   check(cacheState.scope===url,'project path service worker scope');
   check(cacheState.assets.length===10&&cacheState.assets.every(r=>r.startsWith(url)),'exact ten scoped assets');
   if(!remote){
@@ -83,6 +83,28 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
    await click('[data-action=review]');await fit();await click('[data-nav=tables]');await fit();check(await pg.locator('.fact-row').count()===10,'times table facts');
    await click('[data-nav=exit]');await fit();
   }
+  await pg.setViewportSize({width:320,height:480});await click('[data-nav=home]');
+  await click('#install-info');check(await pg.locator('#install-dialog').isVisible(),'installation guide opens');
+  for(const platform of ['android','ios']){await click('[data-platform='+platform+']');check(await pg.locator('#install-steps li').count()===3,'three visual steps '+platform);check(await pg.locator('#install-dialog').evaluate(e=>e.scrollHeight<=e.clientHeight+2),'guide fits viewport');}
+  await pg.setViewportSize({width:640,height:360});check(await pg.locator('#install-dialog').evaluate(e=>e.scrollHeight<=e.clientHeight+2),'guide fits landscape');await click('#install-dismiss');await pg.setViewportSize({width:320,height:480});await pg.clock.install();
+  await click('[data-level=medium]');check((await pg.locator('.timer-option').innerText()).includes('30s'),'medium timer preview');await fit();await click('[data-action=start]');check((await pg.locator('#quiz-timer').innerText())==='30s','medium starts at 30');await fit();
+  await pg.clock.fastForward(2000);check((await pg.locator('#quiz-timer').innerText())==='28s','timer counts down');
+  await click('[data-nav=home]');await pg.clock.fastForward(40000);check(await pg.locator('.answer:disabled').count()===0,'leave dialog pauses countdown');await click('#stay');await pg.clock.runFor(150);
+  await pg.clock.fastForward(29000);check((await pg.locator('#feedback').innerText()).includes('Time’s up!'),'medium timeout feedback');check(await pg.locator('.answer.correct').count()===1,'timeout shows correct answer');check(await pg.locator('.answer:disabled').count()===4,'timeout locks answers');check((await pg.locator('.score').innerText())==='Score: 0','timeout no point');
+  await click('[data-action=next]');check((await pg.locator('#quiz-timer').innerText())==='30s','next question resets timer');
+  await click('[data-nav=home]');await click('#leave');await click('[data-level=challenge]');await click('[data-action=start]');check((await pg.locator('#quiz-timer').innerText())==='10s','challenge starts at 10');await pg.clock.fastForward(11000);check((await pg.locator('#feedback').innerText()).includes('Time’s up!'),'challenge expires');await fit();
+  for(let i=1;i<5;i++){await click('[data-action=next]');await pg.clock.fastForward(11000);}
+  await click('[data-action=next]');check((await pg.locator('.result-score').innerText())==='0 / 5','timeouts count in score');await click('[data-action=review]');check((await pg.locator('.incorrect').innerText())==='Time ran out','review timeout');await click('[data-action=retry]');check(await pg.locator('#quiz-timer').count()===0,'mistake practice untimed');await click('[data-nav=home]');await click('#leave');
+  await click('[data-action=toggle-timer]');await click('[data-action=start]');check(await pg.locator('#quiz-timer').count()===0,'timer opt out');await pg.clock.fastForward(40000);check(await pg.locator('.answer:disabled').count()===0,'untimed answers remain active');
+  if(!remote){
+   simulateUpdate=true;await pg.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
+   await pg.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting);
+   check(await pg.locator('.answer').count()===4,'update waits during quiz');check(await pg.locator('.answer:disabled').count()===0,'quiz preserved during update');
+   await click('[data-nav=home]');await click('#leave');await pg.waitForFunction(async()=> (await caches.keys()).some(k=>k.endsWith('1.4.1-test'))&&!(await caches.keys()).some(k=>k.endsWith('::1.4.0')));
+   await pg.waitForFunction(()=>document.querySelector('#home-greeting')?.textContent==='Hi, Maths Star!');
+   check(await pg.locator('#profile-avatar').getAttribute('src')==='./avatar-girl.svg','auto update preserves profile');
+   check(await pg.evaluate(async()=> (await caches.keys()).includes('math-club-other-app')),'update preserves sibling cache');
+  }else{await click('[data-nav=home]');await click('#leave');}
   check((await pg.evaluate(()=>window.__csp)).length===0,'no normal-use CSP violations');
   check(errors.length===0,'runtime errors '+errors.join(';'));
   check(external.length===0,'unexpected requests '+external.join(','));
