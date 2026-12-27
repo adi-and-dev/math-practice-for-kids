@@ -1,6 +1,6 @@
 # Math Practice for Kids — Free Offline Maths Quiz & Times Tables (Math Club)
 
-**[Start playing Math Club](https://anoopmmc.github.io/math-practice-for-kids/)** — a free, open-source maths practice app for primary school children. Practise multiplication tables, addition, subtraction and division on Android, iPhone, tablet or computer. Install it as a Progressive Web App (PWA) and use it offline after the first visit.
+**[Start playing Math Club](https://adi-and-dev.github.io/math-practice-for-kids/)** — a free, open-source maths practice app for primary school children. Practise multiplication tables, addition, subtraction and division on Android, iPhone, tablet or computer. Install it as a Progressive Web App (PWA) and use it offline after the first visit.
 
 Designed for ages roughly 6–10, including Class 1–4 and foundational ICSE/CBSE arithmetic practice. It is not an official curriculum or assessment product. No ads, login, subscription, analytics or runtime dependencies.
 
@@ -23,7 +23,7 @@ The timer is optional on Medium and Challenge, and pauses when the app is in the
 
 ## Install Math Club on your phone
 
-Open the [app](https://anoopmmc.github.io/math-practice-for-kids/) in a regular browser, not the browser embedded in a messaging app. Tap **Install** inside Math Club for an illustrated, step-by-step guide. Wait for **Offline ready** before going offline.
+Open the [app](https://adi-and-dev.github.io/math-practice-for-kids/) in a regular browser, not the browser embedded in a messaging app. Tap **Install** inside Math Club for an illustrated, step-by-step guide. Wait for **Offline ready** before going offline.
 
 ### Android (Chrome)
 1. Open the link in Chrome.
@@ -34,6 +34,8 @@ Open the [app](https://anoopmmc.github.io/math-practice-for-kids/) in a regular 
 1. Open the link in Safari.
 2. Tap Share (or Page Menu then Share) and choose Add to Home Screen.
 3. Enable Open as Web App if shown, then tap Add.
+
+**Current release: 1.4.1.** The version appears beside the offline status at the bottom of the app. The move to the Adi & Dev organisation changed the website origin; installations from the former personal site must be installed once from the new URL.
 
 The exact wording can vary with browser and operating system versions. See [Chrome help](https://support.google.com/chrome/answer/9658361) and [Apple's Safari help](https://support.apple.com/guide/iphone/iphea86e5236/ios).
 

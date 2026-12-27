@@ -19,7 +19,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
    if(u.pathname==='/sibling/test.txt'){res.writeHead(200,{'Content-Type':'text/plain'});return res.end('network sibling');}
    const f=u.pathname===prefix?'index.html':u.pathname.startsWith(prefix)?u.pathname.slice(prefix.length):'';
    if(!f||f.includes('/')||!fs.existsSync(path.join(site,f))||!fs.statSync(path.join(site,f)).isFile()){res.writeHead(404);return res.end('not found');}
-   res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(f==='sw.js'&&simulateUpdate?fs.readFileSync(path.join(site,f),'utf8').replace('1.4.0','1.4.1-test'):fs.readFileSync(path.join(site,f)));
+   res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(f==='sw.js'&&simulateUpdate?fs.readFileSync(path.join(site,f),'utf8').replace('1.4.1','1.4.2-test'):fs.readFileSync(path.join(site,f)));
   });
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  }
@@ -39,6 +39,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
   await pg.goto(url+'?q=%3Cscript%3Ealert(1)%3C/script%3E#%3Cimg%3E');
   await pg.waitForFunction(()=>navigator.serviceWorker.controller!==null);
   await pg.waitForFunction(()=>document.querySelector('#offline-status').textContent.includes('Offline ready'));
+  check((await pg.locator('#offline-status').innerText()).includes('v1.4.1'),'visible release version');
   check((await pg.locator('h1').innerText())==='Hi, maths star!','public greeting, untrusted URL inert');
   check(await pg.locator('#profile-dialog').isVisible(),'first-launch profile');
   await pg.locator('#profile-name').fill('Maths Star');await pg.locator('[data-avatar=girl]').click();await pg.locator('#profile-save').click();
@@ -51,7 +52,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
   check(!(await pg.locator('#home-greeting').innerText()).includes('<'),'disallowed nickname characters removed');
   await pg.locator('#profile-open').click();await pg.locator('#profile-clear').click();check((await pg.locator('#home-greeting').innerText())==='Hi, maths star!','remove profile restores default');
   await pg.locator('#profile-open').click();await pg.locator('#profile-name').fill('Maths Star');await pg.locator('[data-avatar=girl]').click();await pg.locator('#profile-save').click();
-  const cacheState=await pg.evaluate(async()=>{const keys=await caches.keys();const scope=(await navigator.serviceWorker.getRegistration()).scope;const name='math-club::'+encodeURIComponent(scope)+'::1.4.0';const c=await caches.open(name);return{keys,scope,assets:(await c.keys()).map(r=>r.url)};});
+  const cacheState=await pg.evaluate(async()=>{const keys=await caches.keys();const scope=(await navigator.serviceWorker.getRegistration()).scope;const name='math-club::'+encodeURIComponent(scope)+'::1.4.1';const c=await caches.open(name);return{keys,scope,assets:(await c.keys()).map(r=>r.url)};});
   check(cacheState.scope===url,'project path service worker scope');
   check(cacheState.assets.length===10&&cacheState.assets.every(r=>r.startsWith(url)),'exact ten scoped assets');
   if(!remote){
@@ -100,7 +101,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
    simulateUpdate=true;await pg.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
    await pg.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting);
    check(await pg.locator('.answer').count()===4,'update waits during quiz');check(await pg.locator('.answer:disabled').count()===0,'quiz preserved during update');
-   await click('[data-nav=home]');await click('#leave');await pg.waitForFunction(async()=> (await caches.keys()).some(k=>k.endsWith('1.4.1-test'))&&!(await caches.keys()).some(k=>k.endsWith('::1.4.0')));
+   await click('[data-nav=home]');await click('#leave');await pg.waitForFunction(async()=> (await caches.keys()).some(k=>k.endsWith('1.4.2-test'))&&!(await caches.keys()).some(k=>k.endsWith('::1.4.1')));
    await pg.waitForFunction(()=>document.querySelector('#home-greeting')?.textContent==='Hi, Maths Star!');
    check(await pg.locator('#profile-avatar').getAttribute('src')==='./avatar-girl.svg','auto update preserves profile');
    check(await pg.evaluate(async()=> (await caches.keys()).includes('math-club-other-app')),'update preserves sibling cache');
