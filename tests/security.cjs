@@ -17,6 +17,8 @@ assert(profile.includes('localStorage.setItem')&&profile.includes('localStorage.
 assert(js.includes('greeting.textContent')&&!/innerHTML\s*=.*nickname/.test(js));
 assert(!/\bhttps?:\/\//.test(html+js+profile+read('style.css')));
 assert(!/\bcaches\.match\s*\(/.test(sw));
+assert(sw.includes('own.length===1&&own[0].id===event.source.id')&&sw.includes('ACTIVATE_WHEN_IDLE'));
+assert(js.includes("screen!=='home'")&&js.includes('reloadPending'));
 assert(sw.includes('self.registration.scope')&&sw.includes('assets.has(url.href)'));
 assert(!/\b(?:gh[pousr]_[a-zA-Z0-9]{25,}|github_pat_[a-zA-Z0-9_]{20,}|AKIA[A-Z0-9]{16}|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY)\b/.test(html+js+profile+sw));
 const m=JSON.parse(read('manifest.webmanifest'));assert.equal(m.scope,'./');assert.equal(m.start_url,'./');assert.equal(m.id,'./');assert.equal(m.display,'standalone');
