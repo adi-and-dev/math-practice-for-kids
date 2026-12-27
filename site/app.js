@@ -1,6 +1,8 @@
 (() => {
 'use strict';
 const $=s=>document.querySelector(s), main=$('#main'), live=$('#offline-status');
+const version='v1.4.1';
+function status(message){live.textContent=version+' · '+message;}
 const labels={addition:'Addition',subtraction:'Subtraction',multiplication:'Multiplication',division:'Division'};
 const levelLabels={easy:'Easy',medium:'Medium',challenge:'Challenge'};
 const config={op:'multiplication',level:'easy',count:10,table:'mixed',timed:true};
@@ -143,12 +145,12 @@ profileDialog.addEventListener('cancel',e=>{if(firstProfile){e.preventDefault();
 function maybeUpdate(){if(screen!=='home'||document.hidden||document.querySelector('dialog[open]'))return;if(reloadPending){location.reload();return;}if(updateRegistration?.waiting)updateRegistration.waiting.postMessage({type:'ACTIVATE_WHEN_IDLE'});}
 for(const dlg of document.querySelectorAll('dialog'))dlg.addEventListener('close',()=>{if(timerId!==null)tick();maybeUpdate();});
 setScreen('home');displayProfile();if(profile===null)openProfile(true);
-if(document.documentElement.dataset.mode==='standalone'||location.protocol==='file:'||location.protocol==='content:'){live.textContent='Offline ready · Local file';}
+if(document.documentElement.dataset.mode==='standalone'||location.protocol==='file:'||location.protocol==='content:'){status('Offline ready · File');}
 else if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker;let hadController=!!sw.controller;
- sw.addEventListener('controllerchange',()=>{if(hadController){if(screen==='home'&&!document.querySelector('dialog[open]'))location.reload();else{reloadPending=true;live.textContent='Update ready · finishes after practice';}}else{hadController=!!sw.controller;live.textContent='Offline ready · Profile stays here';}});
+ sw.addEventListener('controllerchange',()=>{if(hadController){if(screen==='home'&&!document.querySelector('dialog[open]'))location.reload();else{reloadPending=true;status('Update ready · finishes after practice');}}else{hadController=!!sw.controller;status('Offline ready');}});
  function checkUpdate(){if(!updateRegistration||!navigator.onLine)return;updateRegistration.update().catch(()=>{});maybeUpdate();}
- sw.register('./sw.js',{updateViaCache:'none'}).then(reg=>{updateRegistration=reg;const watch=()=>{const worker=reg.installing;if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&sw.controller){live.textContent='Update ready · finishes after practice';maybeUpdate();}});};reg.addEventListener('updatefound',watch);watch();maybeUpdate();return sw.ready;}).then(()=>{if(sw.controller)live.textContent='Offline ready · Profile stays here';}).catch(()=>{live.textContent='Offline setup unavailable. Reload online to retry.';});
+ sw.register('./sw.js',{updateViaCache:'none'}).then(reg=>{updateRegistration=reg;const watch=()=>{const worker=reg.installing;if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&sw.controller){status('Update ready · finishes after practice');maybeUpdate();}});};reg.addEventListener('updatefound',watch);watch();maybeUpdate();return sw.ready;}).then(()=>{if(sw.controller)status('Offline ready');}).catch(()=>{status('Offline setup unavailable. Reload online to retry.');});
  window.addEventListener('online',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});setInterval(checkUpdate,300000);
-}else{live.textContent='Offline setup unavailable in this browser.';}
+}else{status('Offline setup unavailable in this browser.');}
 })();
