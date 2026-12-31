@@ -54,3 +54,41 @@ button.timer-option[aria-pressed=false]{background:#fff;color:var(--muted)}
 .timer.urgent{color:#854b18;background:#fff0da;border-color:#e1b67f}
 .install-platform{margin:8px 0}.install-steps{list-style:none;margin:8px 0 13px;padding:0;display:grid;gap:7px}.install-steps li{display:grid;grid-template-columns:36px 1fr;align-items:center;gap:10px;border-radius:12px;background:#f6f0fb;padding:7px 9px}.guide-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#e6d7fa;color:#654099;font-size:21px;font-weight:800}.install-steps strong{font-size:14px}.install-steps p{font-size:12px;line-height:1.25;margin:3px 0 0}#install-dialog{max-width:450px;width:min(94%,450px);padding:clamp(9px,2dvh,17px)}#install-text{font-size:12px;margin:4px 0}
 @media(max-height:430px){#install-dialog h2{font-size:17px;margin:0}#install-dialog .install-platform{margin:3px 0}#install-dialog .install-steps{gap:3px;margin:3px 0 6px}#install-dialog .install-steps li{padding:4px 6px;grid-template-columns:26px 1fr;gap:6px}.guide-icon{width:25px;height:25px;font-size:16px}.install-steps strong{font-size:12px}.install-steps p{font-size:11px;margin:0}.install-dialog .actions{gap:4px}}
+
+/* Optional typed recall, using the same feedback and quiz navigation. */
+.answer-mode-field .pill{font-size:clamp(12px,2.2dvh,15px)}
+.typed-answer{flex:1.15;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:var(--gap);border-radius:17px;border:1px solid var(--edge);padding:clamp(8px,2dvh,16px);background:#fff}
+.typed-answer label{font-weight:800;font-size:clamp(13px,2.4dvh,17px)}
+.typed-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(86px,.55fr);gap:8px;align-items:center}
+#typed-answer{width:100%;min-width:0;min-height:var(--button);border:2px solid #d9cbea;border-radius:12px;padding:4px 10px;background:#fff;color:var(--ink);font:850 clamp(21px,4.5dvh,34px)/1.2 ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#typed-answer:focus-visible{outline:3px solid #825cc1;outline-offset:1px}
+#typed-answer[aria-invalid=true],.typed-answer.wrong #typed-answer{border-color:#d55b6b;color:var(--red)}
+.typed-answer.correct #typed-answer{border-color:#26975b;color:var(--green);background:#d8f4e4}
+#typed-answer:disabled{opacity:1}
+.answer-error{margin:0;color:var(--red);font-size:12px;font-weight:700}.answer-error:empty{display:none}
+@media(max-height:560px) and (orientation:portrait){
+ .answer-mode-field h2{margin-bottom:3px}
+ .typed-answer{padding:6px;gap:4px}
+ .typed-row{gap:5px}
+}
+@media(min-aspect-ratio:1/1) and (max-height:600px){
+ main[data-screen=home] .activity{grid-row:2/5}
+ main[data-screen=home] .answer-mode-field{grid-column:1;grid-row:5;align-self:end}
+ .typed-answer{grid-column:2;grid-row:4/6}
+}
+@media(max-height:320px){
+ main{overflow-y:auto}
+ main[data-screen=quiz]>section{min-height:240px}
+}
+/* Keep quiz setup within the original one-screen layout on small phones. */
+.answer-mode-field{display:flex;align-items:center;gap:8px;flex:none}
+.answer-mode-field h2{margin:0;flex:none}
+.answer-mode-field .pills{flex:1;min-width:0}
+.difficulty,.table-field,.number-field{flex:none}
+@media(max-height:600px) and (orientation:portrait){
+ main[data-screen=home] .hero p{display:none}
+ main[data-screen=home] .activity{min-height:102px}
+ .number-field{display:flex;align-items:center;gap:8px}
+ .number-field h2{margin:0;flex:none}
+ .number-field .pills{flex:1;min-width:0}
+}

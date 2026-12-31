@@ -11,6 +11,7 @@ Designed for ages roughly 6–10, including Class 1–4 and foundational ICSE/CB
 - **Division:** exact division using multiplication facts.
 - **Times tables:** swipe through tables 1–12, or practise the selected table.
 - Choose 5, 10, 20 or 30 questions; get instant feedback, scores and mistake explanations.
+- Choose **Choose answer** (four options, the default) or **Type answer** (numeric input and Submit) when setting up a quiz. The answer mode also applies to mistake practice and replay.
 - Optional local nickname and avatar; no quiz history is collected.
 
 | Difficulty | Time per question | Learning focus |
@@ -35,7 +36,7 @@ Open the [app](https://adi-and-dev.github.io/math-practice-for-kids/) in a regul
 2. Tap Share (or Page Menu then Share) and choose Add to Home Screen.
 3. Enable Open as Web App if shown, then tap Add.
 
-**Current release: 1.4.1.** The version appears beside the offline status at the bottom of the app. The move to the Adi & Dev organisation changed the website origin; installations from the former personal site must be installed once from the new URL.
+**Current release: 1.5.0.** The version appears beside the offline status at the bottom of the app. The move to the Adi & Dev organisation changed the website origin; installations from the former personal site must be installed once from the new URL.
 
 The exact wording can vary with browser and operating system versions. See [Chrome help](https://support.google.com/chrome/answer/9658361) and [Apple's Safari help](https://support.apple.com/guide/iphone/iphea86e5236/ios).
 
@@ -65,7 +66,7 @@ npx --no-install playwright install --with-deps chromium
 npm test
 ```
 
-Tests cover arithmetic, responsive layout, scoring, timeout, pause, installation help, offline relaunch, cache/update isolation, installability and CSP. For a published site, set `TEST_URL` to the complete HTTPS app URL (with trailing slash) when running the browser test. Actual device installation is a separate check.
+Tests cover arithmetic, responsive layout, both answer modes, input validation, scoring, timeout, pause, installation help, offline relaunch, cache/update isolation, installability and CSP. For a published site, set `TEST_URL` to the complete HTTPS app URL (with trailing slash) when running the browser test. Actual device installation is a separate check.
 
 GitHub Actions publishes the verified `site/` directory from main only. Update the service worker cache version whenever cached assets change. To roll back, revert the release and assign a new cache version.
 

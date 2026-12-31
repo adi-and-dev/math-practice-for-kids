@@ -1,11 +1,11 @@
 (() => {
 'use strict';
 const $=s=>document.querySelector(s), main=$('#main'), live=$('#offline-status');
-const version='v1.4.1';
+const version='v1.5.0';
 function status(message){live.textContent=version+' · '+message;}
 const labels={addition:'Addition',subtraction:'Subtraction',multiplication:'Multiplication',division:'Division'};
 const levelLabels={easy:'Easy',medium:'Medium',challenge:'Challenge'};
-const config={op:'multiplication',level:'easy',count:10,table:'mixed',timed:true};
+const config={op:'multiplication',level:'easy',count:10,table:'mixed',timed:true,answerMode:'choices'};
 let profile=MathProfile.load(), draftAvatar='boy';
 let timerId=null,deadline=0,remaining=0,updateRegistration=null,reloadPending=false;
 const limits={easy:0,medium:30,challenge:10};
@@ -23,6 +23,7 @@ function home(){
  '<section class="field difficulty"><div class="difficulty-heading"><h2>Difficulty</h2>'+(config.level==='easy'?'<span class="timer-option">No timer</span>':'<button class="timer-option" data-action="toggle-timer" aria-pressed="'+config.timed+'">'+(config.timed?limits[config.level]+'s · Timer on':'Timer off')+'</button>')+'</div><div class="pills">'+MathClub.levels.map(l=>'<button class="pill" data-level="'+l+'" aria-pressed="'+(config.level===l)+'">'+levelLabels[l]+'</button>').join('')+'</div></section>'+
  (config.op==='multiplication'?'<section class="field table-field"><div class="select-wrap"><h2><label for="table-choice">Table</label></h2><select id="table-choice" aria-label="Choose multiplication table">'+tableOptions(config.table,true)+'</select></div></section>':'')+
  '<section class="field number-field"><h2>Questions</h2><div class="pills count">'+[5,10,20,30].map(n=>'<button class="pill" data-count="'+n+'" aria-pressed="'+(config.count===n)+'">'+n+'</button>').join('')+'</div></section>'+
+ '<section class="field answer-mode-field"><h2>Answer mode</h2><div class="pills" role="group" aria-label="Answer mode">'+['choices','typed'].map(mode=>'<button class="pill" data-answer-mode="'+mode+'" aria-pressed="'+(config.answerMode===mode)+'">'+(mode==='choices'?'Choose answer':'Type answer')+'</button>').join('')+'</div></section>'+
  '<div class="actions start-actions">'+btn("Let's Start",'start')+'</div>');displayProfile();
 }
 function start(questions=null,meta=null){
@@ -30,14 +31,22 @@ function start(questions=null,meta=null){
  session={questions:q,index:0,answers:[],score:0,meta:meta||{...config},selected:null,practice:!!questions};
  setScreen('quiz');
 }
+function answerControls(s,q,done,timedOut){
+ if(s.meta.answerMode==='typed'){
+  const value=done&&!timedOut?String(s.selected):'';
+  const state=done&&!timedOut?(s.selected===q.answer?' correct':' wrong'):'';
+  return '<form class="typed-answer'+state+'" id="answer-form" novalidate><label for="typed-answer">Your answer</label><div class="typed-row"><input id="typed-answer" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" spellcheck="false" maxlength="6" placeholder="?" value="'+value+'" '+(done?'disabled':'')+' aria-describedby="answer-error"><button type="submit" class="primary" '+(done?'disabled':'')+'>Submit</button></div><p id="answer-error" class="answer-error" role="alert"></p></form>';
+ }
+ return '<div class="answer-grid" aria-label="Answer choices">'+q.choices.map(n=>{const c=done&&n===q.answer?'correct':done&&n===s.selected?'wrong':'',mark=c==='correct'?'✓':c==='wrong'?'✕':'';return '<button class="answer '+c+'" data-answer="'+n+'" '+(done?'disabled':'')+' aria-label="'+n+(c==='correct'?', correct answer':c==='wrong'?', incorrect answer':'')+'">'+n+(mark?'<span class="mark" aria-hidden="true">'+mark+'</span>':'')+'</button>';}).join('')+'</div>';
+}
 function quiz(){
  const s=session,q=s.questions[s.index],done=s.selected!==null;
  const correct=done&&s.selected===q.answer, timedOut=s.selected==='timeout', seconds=timerLimit();
  html('<section aria-label="Quiz"><div class="quiz-meta"><span>'+labels[q.op]+' · '+(s.practice?'Mistakes':levelLabels[s.meta.level])+'</span>'+ (seconds?'<span class="timer" id="quiz-timer" role="timer" aria-label="Time remaining">'+(timedOut?'Time up':done?'Done':seconds+'s')+'</span>':'') +'<span class="score" aria-label="Score '+s.score+'">Score: '+s.score+'</span></div>'+
  '<div class="progress-label"><span>Question '+(s.index+1)+' of '+s.questions.length+'</span><span>'+s.answers.length+' answered</span></div><div class="progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="'+s.questions.length+'" aria-valuenow="'+s.answers.length+'"><progress max="'+s.questions.length+'" value="'+s.answers.length+'" aria-label="Quiz progress"></progress></div>'+
  '<div class="question"><p>Find the answer</p><h1 class="equation">'+q.a+' '+MathClub.symbol[q.op]+' '+q.b+' = ?</h1></div>'+
- '<div class="answer-grid" aria-label="Answer choices">'+q.choices.map(n=>{const c=done&&n===q.answer?'correct':done&&n===s.selected?'wrong':'',mark=c==='correct'?'✓':c==='wrong'?'✕':'';return '<button class="answer '+c+'" data-answer="'+n+'" '+(done?'disabled':'')+' aria-label="'+n+(c==='correct'?', correct answer':c==='wrong'?', incorrect answer':'')+'">'+n+(mark?'<span class="mark" aria-hidden="true">'+mark+'</span>':'')+'</button>';}).join('')+'</div>'+
- '<div id="feedback" class="feedback '+(done?(correct?'good':'try'):'')+'" role="status" aria-live="polite">'+(done?(correct?'<strong>Brilliant!</strong><p>That’s correct.</p>':'<strong>'+(timedOut?'Time’s up!':'Good try!')+' The answer is '+q.answer+'.</strong><p>'+q.explanation+'</p>'):'Choose one answer.')+'</div>'+
+ answerControls(s,q,done,timedOut)+
+ '<div id="feedback" class="feedback '+(done?(correct?'good':'try'):'')+'" role="status" aria-live="polite">'+(done?(correct?'<strong>Brilliant!</strong><p>That’s correct.</p>':'<strong>'+(timedOut?'Time’s up!':'Good try!')+' The answer is '+q.answer+'.</strong><p>'+q.explanation+'</p>'):(s.meta.answerMode==='typed'?'Type your answer, then tap Submit.':'Choose one answer.'))+'</div>'+
  '<div class="quiz-next">'+(done?btn(s.index===s.questions.length-1?'See My Results →':'Next Question →','next'):'<button class="primary" disabled>Next Question →</button>')+'</div></section>');
 }
 function timerLimit(){return session&&!session.practice&&session.meta.timed?limits[session.meta.level]||0:0;}
@@ -51,7 +60,7 @@ function pauseTimer(){if(deadline){remaining=Math.max(0,deadline-performance.now
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseTimer();else if(timerId!==null)tick();});
 function answer(n){
  const s=session;if(screen!=='quiz'||s.selected!==null)return;
- const q=s.questions[s.index];if(!q.choices.includes(n))return;if(timerId!==null&&deadline&&performance.now()>=deadline){finishTimeout();return;}stopTimer();
+ const q=s.questions[s.index];if(!Number.isSafeInteger(n)||n<0||(s.meta.answerMode!=='typed'&&!q.choices.includes(n)))return;if(timerId!==null&&deadline&&performance.now()>=deadline){finishTimeout();return;}stopTimer();
  s.selected=n;s.answers.push({question:q,chosen:n,correct:n===q.answer});if(n===q.answer)s.score++;
  quiz();$('#feedback').setAttribute('tabindex','-1');$('#feedback').focus({preventScroll:true});
 }
@@ -91,6 +100,7 @@ main.addEventListener('click',e=>{
  if(MathClub.operations.includes(b.dataset.op)){config.op=b.dataset.op;home();updateFocus('[data-op="'+config.op+'"]');return;}
  if(MathClub.levels.includes(b.dataset.level)){config.level=b.dataset.level;home();updateFocus('[data-level="'+config.level+'"]');return;}
  if([5,10,20,30].includes(Number(b.dataset.count))){config.count=Number(b.dataset.count);home();updateFocus('[data-count="'+config.count+'"]');return;}
+ if(['choices','typed'].includes(b.dataset.answerMode)){config.answerMode=b.dataset.answerMode;home();updateFocus('[data-answer-mode="'+config.answerMode+'"]');return;}
  if(b.dataset.answer!==undefined){answer(Number(b.dataset.answer));return;}
  switch(b.dataset.action){
  case 'toggle-timer':config.timed=!config.timed;home();updateFocus('[data-action=toggle-timer]');break;case 'start':start();break;case 'next':next();break;
@@ -101,6 +111,20 @@ main.addEventListener('click',e=>{
  case 'again':{const s=session; if(s.practice)start(MathClub.retry(s.questions),s.meta);else start(MathClub.generate(s.meta.op,s.meta.level,s.meta.count,s.meta.table),s.meta);break;}
  case 'review':reviewIndex=0;setScreen('review');break;case 'review-prev':reviewIndex--;review();break;case 'review-next':reviewIndex++;review();break;case 'result':setScreen('result');break;case 'home':navigate('home');break;
  
+ }
+});
+main.addEventListener('submit',e=>{
+ if(e.target.id!=='answer-form')return;
+ e.preventDefault();
+ const input=$('#typed-answer'), raw=input.value.trim();
+ if(!/^[0-9]{1,6}$/.test(raw)){
+  input.setAttribute('aria-invalid','true');$('#answer-error').textContent='Enter a whole number.';input.focus();return;
+ }
+ answer(Number(raw));
+});
+main.addEventListener('input',e=>{
+ if(e.target.id==='typed-answer'){
+  e.target.removeAttribute('aria-invalid');$('#answer-error').textContent='';
  }
 });
 main.addEventListener('change',e=>{if(e.target.id==='table-choice'){const v=e.target.value;if(v!=='mixed'&&!/^(?:[1-9]|1[0-2])$/.test(v))return;config.table=v;home();updateFocus('#table-choice');}if(e.target.id==='table-browse'){const v=Number(e.target.value);if(!Number.isInteger(v)||v<1||v>12)return;tableN=v;tables();updateFocus('#table-browse');}});
