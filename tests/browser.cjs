@@ -19,7 +19,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
    if(u.pathname==='/sibling/test.txt'){res.writeHead(200,{'Content-Type':'text/plain'});return res.end('network sibling');}
    const f=u.pathname===prefix?'index.html':u.pathname.startsWith(prefix)?u.pathname.slice(prefix.length):'';
    if(!f||f.includes('/')||!fs.existsSync(path.join(site,f))||!fs.statSync(path.join(site,f)).isFile()){res.writeHead(404);return res.end('not found');}
-   res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(f==='sw.js'&&simulateUpdate?fs.readFileSync(path.join(site,f),'utf8').replace('1.5.0','1.5.1-test'):fs.readFileSync(path.join(site,f)));
+   res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(f==='sw.js'&&simulateUpdate?fs.readFileSync(path.join(site,f),'utf8').replace('1.5.1','1.5.2-test'):fs.readFileSync(path.join(site,f)));
   });
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  }
@@ -39,7 +39,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
   await pg.goto(url+'?q=%3Cscript%3Ealert(1)%3C/script%3E#%3Cimg%3E');
   await pg.waitForFunction(()=>navigator.serviceWorker.controller!==null);
   await pg.waitForFunction(()=>document.querySelector('#offline-status').textContent.includes('Offline ready'));
-  check((await pg.locator('#offline-status').innerText()).includes('v1.5.0'),'visible release version');
+  check((await pg.locator('#offline-status').innerText()).includes('v1.5.1'),'visible release version');
   check((await pg.locator('h1').innerText())==='Hi, maths star!','public greeting, untrusted URL inert');
   check(await pg.locator('#profile-dialog').isVisible(),'first-launch profile');
   await pg.locator('#profile-name').fill('Maths Star');await pg.locator('[data-avatar=girl]').click();await pg.locator('#profile-save').click();
@@ -52,7 +52,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
   check(!(await pg.locator('#home-greeting').innerText()).includes('<'),'disallowed nickname characters removed');
   await pg.locator('#profile-open').click();await pg.locator('#profile-clear').click();check((await pg.locator('#home-greeting').innerText())==='Hi, maths star!','remove profile restores default');
   await pg.locator('#profile-open').click();await pg.locator('#profile-name').fill('Maths Star');await pg.locator('[data-avatar=girl]').click();await pg.locator('#profile-save').click();
-  const cacheState=await pg.evaluate(async()=>{const keys=await caches.keys();const scope=(await navigator.serviceWorker.getRegistration()).scope;const name='math-club::'+encodeURIComponent(scope)+'::1.5.0';const c=await caches.open(name);return{keys,scope,assets:(await c.keys()).map(r=>r.url)};});
+  const cacheState=await pg.evaluate(async()=>{const keys=await caches.keys();const scope=(await navigator.serviceWorker.getRegistration()).scope;const name='math-club::'+encodeURIComponent(scope)+'::1.5.1';const c=await caches.open(name);return{keys,scope,assets:(await c.keys()).map(r=>r.url)};});
   check(cacheState.scope===url,'project path service worker scope');
   check(cacheState.assets.length===10&&cacheState.assets.every(r=>r.startsWith(url)),'exact ten scoped assets');
   if(!remote){
@@ -95,6 +95,21 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
    await pg.setViewportSize({width:w,height:h});await click('[data-nav=home]');await click('[data-op='+op+']');await fit();await click('[data-action=start]');await fit();
    check(await pg.locator('.answer').count()===0,'no answer options in typed mode');
    check(await pg.locator('#typed-answer').getAttribute('inputmode')==='numeric','numeric keyboard');
+
+   if(w===390&&h===844){
+    // Simulate Android's resized layout viewport, and Safari's visual-only resize/pan.
+    await pg.locator('#typed-answer').focus();await pg.setViewportSize({width:390,height:340});
+    await pg.waitForFunction(()=>document.documentElement.classList.contains('answer-keyboard'));
+    const visible=async(top,bottom)=>pg.evaluate(([top,bottom,q])=>['.top','.quiz-meta',q,'#answer-form input','#answer-form button'].every(s=>Array.from(document.querySelectorAll(s)).every(e=>{const r=e.getBoundingClientRect();return r.top>=top-1&&r.bottom<=bottom+1&&r.height>0;})),[top,bottom,'.equation']);
+    check(await visible(0,340),'question, header and submit remain above resized keyboard');
+    await pg.setViewportSize({width:390,height:844});
+    await pg.evaluate(()=>{const v=window.visualViewport;Object.defineProperty(v,'height',{configurable:true,value:340});Object.defineProperty(v,'offsetTop',{configurable:true,value:160});v.dispatchEvent(new Event('resize'));v.dispatchEvent(new Event('scroll'));});
+    await pg.waitForFunction(()=>document.querySelector('.shell').getBoundingClientRect().top===160);
+    check(await visible(160,500),'question, header and submit remain in panned visual viewport');
+    await pg.evaluate(()=>{const v=window.visualViewport;delete v.height;delete v.offsetTop;v.dispatchEvent(new Event('resize'));document.activeElement.blur();});
+    await pg.waitForFunction(()=>!document.documentElement.classList.contains('answer-keyboard'));
+    check(await pg.locator('.footer').isVisible(),'normal layout restores after keyboard');
+   }
    await click('#answer-form button');check(await pg.locator('#typed-answer').getAttribute('aria-invalid')==='true','empty input rejected');await fit();
    await pg.locator('#typed-answer').fill('abc');await click('#answer-form button');check((await pg.locator('#answer-error').innerText()).includes('whole number'),'non-number rejected');
    check((await pg.locator('.score').innerText())==='Score: 0','invalid input does not score');
@@ -133,7 +148,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
    simulateUpdate=true;await pg.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
    await pg.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting);
    check(await pg.locator('.answer').count()===4,'update waits during quiz');check(await pg.locator('.answer:disabled').count()===0,'quiz preserved during update');
-   await click('[data-nav=home]');await click('#leave');await pg.waitForFunction(async()=> (await caches.keys()).some(k=>k.endsWith('1.5.1-test'))&&!(await caches.keys()).some(k=>k.endsWith('::1.5.0')));
+   await click('[data-nav=home]');await click('#leave');await pg.waitForFunction(async()=> (await caches.keys()).some(k=>k.endsWith('1.5.2-test'))&&!(await caches.keys()).some(k=>k.endsWith('::1.5.1')));
    await pg.waitForFunction(()=>document.querySelector('#home-greeting')?.textContent==='Hi, Maths Star!');
    check(await pg.locator('#profile-avatar').getAttribute('src')==='./avatar-girl.svg','auto update preserves profile');
    check(await pg.evaluate(async()=> (await caches.keys()).includes('math-club-other-app')),'update preserves sibling cache');

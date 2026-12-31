@@ -36,7 +36,7 @@ Open the [app](https://adi-and-dev.github.io/math-practice-for-kids/) in a regul
 2. Tap Share (or Page Menu then Share) and choose Add to Home Screen.
 3. Enable Open as Web App if shown, then tap Add.
 
-**Current release: 1.5.0.** The version appears beside the offline status at the bottom of the app. The move to the Adi & Dev organisation changed the website origin; installations from the former personal site must be installed once from the new URL.
+**Current release: 1.5.1.** The version appears beside the offline status at the bottom of the app. The move to the Adi & Dev organisation changed the website origin; installations from the former personal site must be installed once from the new URL.
 
 The exact wording can vary with browser and operating system versions. See [Chrome help](https://support.google.com/chrome/answer/9658361) and [Apple's Safari help](https://support.apple.com/guide/iphone/iphea86e5236/ios).
 
